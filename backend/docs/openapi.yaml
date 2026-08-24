@@ -1,0 +1,620 @@
+openapi: 3.0.3
+info:
+  title: Shadow Vault API
+  description: |
+    Privacy-focused encrypted vault with Dead Man's Switch and Trap.
+    Supports dual-frontends: JavaScript-free (frontend-a) and Svelte SPA (frontend-b).
+  version: 1.0.0
+  contact:
+    name: Shadow Vault Support
+    url: https://github.com/shadow-vault
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: http://localhost:8080
+    description: Tor hidden service (onion)
+
+tags:
+  - name: Auth
+    description: Authentication and session management
+  - name: Vault
+    description: File vault operations
+  - name: DMS
+    description: Dead Man's Switch management
+  - name: Trap
+    description: Trap intrusion detection
+  - name: Billing
+    description: Monero payment and quotas
+  - name: Settings
+    description: User settings and preferences
+
+paths:
+  # ==================== AUTHENTICATION ====================
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register new user
+      description: Creates a new vault account with mnemonic-derived encryption key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - secret
+              properties:
+                secret:
+                  type: string
+                  description: Master secret/mnemonic phrase
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Invalid request
+        '409':
+          description: User already exists
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login to vault
+      description: Authenticates and returns session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - secret
+              properties:
+                secret:
+                  type: string
+                  description: Master secret/mnemonic phrase
+                hardware_key:
+                  type: string
+                  description: Optional hardware key for 2FA
+      responses:
+        '200':
+          description: Login successful
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: session=abc123; HttpOnly; Secure; SameSite=Strict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      description: Invalidates current session
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Logged out successfully
+
+  /api/auth/burn:
+    post:
+      tags: [Auth]
+      summary: Burn key (account self-destruct)
+      description: Permanently destroys the master key making account unrecoverable
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Key burned successfully
+
+  # ==================== VAULT OPERATIONS ====================
+  /api/vault/files:
+    get:
+      tags: [Vault]
+      summary: List files
+      description: Returns list of encrypted files in the vault
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: List of files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VaultFile'
+
+    post:
+      tags: [Vault]
+      summary: Upload file
+      description: Uploads and encrypts a file to the vault
+      security:
+        - CookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: File uploaded
+        '413':
+          description: Quota exceeded
+
+  /api/vault/files/{filename}:
+    get:
+      tags: [Vault]
+      summary: Download file
+      description: Downloads and decrypts a file
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found
+
+    delete:
+      tags: [Vault]
+      summary: Delete file
+      description: Securely deletes a file using DoD 5220.22-M 3-pass overwrite
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File deleted
+
+  # ==================== DEAD MAN'S SWITCH ====================
+  /api/dms/recipients:
+    get:
+      tags: [DMS]
+      summary: List recipients
+      description: Lists all DMS recipients
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: List of recipients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DMSRecipient'
+
+    post:
+      tags: [DMS]
+      summary: Add recipient
+      description: Adds a new DMS recipient
+      security:
+        - CookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - label
+                - address
+              properties:
+                label:
+                  type: string
+                address:
+                  type: string
+                  format: email
+      responses:
+        '201':
+          description: Recipient added
+
+  /api/dms/recipients/{id}:
+    delete:
+      tags: [DMS]
+      summary: Remove recipient
+      description: Removes a DMS recipient
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Recipient removed
+
+  /api/dms/heartbeat:
+    post:
+      tags: [DMS]
+      summary: Send heartbeat
+      description: Extends the DMS countdown timer
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Heartbeat received
+
+  /api/dms/status:
+    get:
+      tags: [DMS]
+      summary: Get DMS status
+      description: Returns current DMS status and deadline
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: DMS status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DMSStatus'
+
+  # ==================== CANARY TRAP ====================
+  /api/trap/events:
+    get:
+      tags: [Trap]
+      summary: List canary events
+      description: Lists all canary trap events
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CanaryEvent'
+
+  /api/trap/trap:
+    post:
+      tags: [Trap]
+      summary: Create trap file
+      description: Creates a hidden trap file for intrusion detection
+      security:
+        - CookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filename:
+                  type: string
+      responses:
+        '201':
+          description: Trap created
+
+  # ==================== BILLING ====================
+  /api/billing/refresh:
+    post:
+      tags: [Billing]
+      summary: Refresh billing info
+      description: Checks Monero wallet for new payments and updates quota
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Billing info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingInfo'
+
+  /api/billing/invoice:
+    post:
+      tags: [Billing]
+      summary: Create payment invoice
+      description: Creates a Monero payment address for the user
+      security:
+        - CookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_xmr:
+                  type: number
+                  format: double
+                expires_in:
+                  type: integer
+      responses:
+        '201':
+          description: Invoice created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+
+  /api/billing/invoice/{payment_id}:
+    get:
+      tags: [Billing]
+      summary: Get payment status
+      description: Checks status of a payment
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payment status
+
+  /api/billing/pricing:
+    get:
+      tags: [Billing]
+      summary: Get pricing tiers
+      description: Returns available pricing tiers
+      responses:
+        '200':
+          description: Pricing info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pricing'
+
+  /api/billing/webhook:
+    post:
+      tags: [Billing]
+      summary: Payment webhook
+      description: Webhook endpoint for Monero payment notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tx_hash:
+                  type: string
+                amount:
+                  type: integer
+                payment_id:
+                  type: string
+      responses:
+        '200':
+          description: Webhook processed
+
+  # ==================== SETTINGS ====================
+  /api/settings:
+    get:
+      tags: [Settings]
+      summary: Get user settings
+      description: Returns user preferences
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSettings'
+
+    put:
+      tags: [Settings]
+      summary: Update settings
+      description: Updates user preferences
+      security:
+        - CookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSettings'
+      responses:
+        '200':
+          description: Settings updated
+
+  # ==================== SYSTEM ====================
+  /api/status:
+    get:
+      tags: [System]
+      summary: System status
+      description: Returns system health and version info
+      responses:
+        '200':
+          description: System status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatus'
+
+components:
+  securitySchemes:
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: HttpOnly session cookie
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer token (for API clients)
+
+  schemas:
+    AuthResponse:
+      type: object
+      properties:
+        user_id:
+          type: string
+        session_id:
+          type: string
+        encryption_key_id:
+          type: string
+
+    VaultFile:
+      type: object
+      properties:
+        id:
+          type: integer
+        original_name:
+          type: string
+        disk_name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        is_trap:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    DMSRecipient:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        address:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    DMSStatus:
+      type: object
+      properties:
+        active:
+          type: boolean
+        deadline:
+          type: string
+          format: date-time
+        last_heartbeat:
+          type: string
+          format: date-time
+
+    CanaryEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        path:
+          type: string
+        operation:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    BillingInfo:
+      type: object
+      properties:
+        quota:
+          type: integer
+          format: int64
+        usage:
+          type: integer
+          format: int64
+        total_received_piconero:
+          type: integer
+          format: int64
+        monero_address:
+          type: string
+
+    Invoice:
+      type: object
+      properties:
+        status:
+          type: string
+        payment_id:
+          type: string
+        monero_address:
+          type: string
+        amount_xmr:
+          type: number
+        expires_at:
+          type: string
+          format: date-time
+
+    Pricing:
+      type: object
+      properties:
+        currency:
+          type: string
+        tiers:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              storage_gb:
+                type: integer
+              price_xmr:
+                type: number
+
+    UserSettings:
+      type: object
+      properties:
+        dms_active:
+          type: boolean
+        dms_duration:
+          type: integer
+        auto_lock_enabled:
+          type: boolean
+        secure_delete_enabled:
+          type: boolean
+        canary_trap_enabled:
+          type: boolean
+
+    SystemStatus:
+      type: object
+      properties:
+        version:
+          type: string
+        tor_enabled:
+          type: boolean
+        monero_connected:
+          type: boolean
+        database:
+          type: string

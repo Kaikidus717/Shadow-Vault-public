@@ -1,0 +1,220 @@
+{{define "content"}}
+<div class="dms-screen">
+  {{if .Error}}
+  <div class="glass-card" style="padding: 1rem; margin-bottom: 1rem; border-color: var(--critical); background: rgba(255, 0, 60, 0.1);">
+    <p class="text-critical font-bold">{{.Error}}</p>
+  </div>
+  {{end}}
+  {{if .Success}}
+  <div class="glass-card" style="padding: 1rem; margin-bottom: 1rem; border-color: var(--neon); background: rgba(57, 255, 20, 0.1);">
+    <p class="text-neon font-bold">{{.Success}}</p>
+  </div>
+  {{end}}
+  <div class="header glass-card {{if .UserSettings.DMSActive}}armed{{end}}">
+    <h1 class="text-3xl font-extrabold glow">DEAD MAN'S SWITCH</h1>
+    <p class="subtitle text-sm font-light">EMERGENCY FAILSAFE PROTOCOL</p>
+  </div>
+
+  <div class="dms-grid">
+    <!-- Status Card -->
+    <div class="glass-card bento-wide {{if .UserSettings.DMSActive}}status-critical{{else}}status-active{{end}}">
+      <div class="status-header">
+        <h2 class="text-2xl font-bold uppercase">SYSTEM STATUS</h2>
+        <div class="status-badge {{if .UserSettings.DMSActive}}status-badge-critical{{else}}status-badge-active{{end}}">
+          {{if .UserSettings.DMSActive}}ARMED{{else}}SAFE{{end}}
+        </div>
+      </div>
+
+      <div class="status-display">
+        <span class="text-xs font-light text-mono" style="opacity: 0.6;">SYSTEM ARMED STATUS</span>
+        <div
+          class="status-main-text text-mono font-extrabold {{if .UserSettings.DMSActive}}text-critical{{else}}text-neon{{end}}">
+          {{if .UserSettings.DMSActive}}MONITORING ACTIVE{{else}}FAILSAFE INACTIVE{{end}}
+        </div>
+        <span class="text-xs font-light text-mono" style="opacity: 0.5;">
+          {{if .UserSettings.DMSActive}}System will trigger upon expiration{{else}}Enable the switch below to arm the
+          failsafe{{end}}
+        </span>
+      </div>
+    </div>
+
+    <!-- Configuration Card -->
+    <div class="glass-card">
+      <h2 class="text-xl font-bold" style="margin-bottom: 1.5rem;">CONFIGURATION</h2>
+      <form action="{{.Prefix}}/dms/settings" method="POST" class="config-form">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="action" value="update_dms">
+
+        <div class="input-group">
+          <label for="dms-duration-days" class="text-xs font-semibold text-mono">TIME UNTIL ACTIVATION</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <input id="dms-duration-days" type="number" name="dms_duration_days" value="{{div .UserSettings.DMSDuration 86400}}"
+                class="glass-input" min="0" step="1" />
+              <span class="text-xs font-light text-mono" style="opacity: 0.6;">DAYS</span>
+            </div>
+            <div>
+              <input id="dms-duration-minutes" type="number" name="dms_duration_minutes" value="{{div (mod .UserSettings.DMSDuration 86400) 60}}"
+                class="glass-input" min="0" max="1439" step="1" />
+              <span class="text-xs font-light text-mono" style="opacity: 0.6;">MINUTES</span>
+            </div>
+          </div>
+
+        </div>
+
+
+        <div class="input-group" style="margin-top: 1rem;">
+          <label for="dms-payload-message" class="text-xs font-semibold text-mono">EMERGENCY ACCESS PASSWORD</label>
+          <input id="dms-payload-message" type="text" name="dms_payload_message" class="glass-input" 
+            minlength="8" maxlength="128" placeholder="Minimum 8 characters" style="box-sizing: border-box; width: 100%;" />
+          {{if .DMSPasswordSet}}<span class="text-xs text-neon" style="display: block; margin-top: 0.25rem;">✓ Password is set (leave blank to keep current)</span>{{end}}
+          <span class="text-xs font-light text-mono" style="opacity: 0.5;">This password will be shown in plaintext (Tor Browser doesn't support hide). Minimum 8 characters if set.</span>
+        </div>
+
+
+        <div class="arm-switch-container">
+          <span class="text-sm font-bold text-mono">ARM FAILSAFE</span>
+          <input type="checkbox" name="dms_active" id="dms_active" {{if .UserSettings.DMSActive}}checked{{end}}
+            style="width: 20px; height: 20px; cursor: pointer;" />
+        </div>
+
+        <button type="submit" class="btn-neon w-full">SAVE SETTINGS</button>
+      </form>
+    </div>
+
+    <!-- How It Works -->
+    <div class="glass-card">
+      <h2 class="text-xl font-bold" style="margin-bottom: 1.5rem;">HOW IT WORKS</h2>
+      <div class="info-list">
+        <div class="info-item">
+          <span class="info-number">1</span>
+          <div class="info-text">
+            <span class="text-sm font-bold">WHAT IS IT?</span>
+            <span class="text-xs font-light">A failsafe that protects your data - if you don't log in within your set time, your files are permanently deleted and cannot be recovered. You can also set it to automatically send your selected files to a trusted person if the timer runs out.</span>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <span class="info-number">2</span>
+          <div class="info-text">
+            <span class="text-sm font-bold">SET YOUR TIMER</span>
+            <span class="text-xs font-light">Set how long you can be inactive before your data is permanently deleted. Add recipients who will receive your files. Include a password hint they can use to decrypt your vault. Select which files to include. The LABEL field is private - only you can see it.</span>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <span class="info-number">3</span>
+          <div class="info-text">
+            <span class="text-sm font-bold">AUTO-DESTRUCT</span>
+            <span class="text-xs font-light">If the timer runs out without activity, all data is cryptographically shredded. You can notify recipients via Email or Telegram. For Telegram, you must enter their numeric Telegram ID (not username or phone number), and they must first interact with the shadow vault bot.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recipients Card -->
+    <div class="glass-card bento-wide">
+      <h2 class="text-xl font-bold" style="margin-bottom: 1.5rem;">TRUSTED RECIPIENTS</h2>
+
+      {{if .Recipients}}
+      <div class="recipients-grid">
+        {{range .Recipients}}
+        <div class="recipient-card glass-card" style="margin-bottom: 1rem; border: 1px solid rgba(57,255,20,0.1);">
+          <div class="recipient-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div class="recipient-info">
+              <div class="text-mono font-bold">{{.Label}}</div>
+              <div class="text-xs text-mono" style="opacity: 0.7;">{{.Address}}</div>
+              {{if .FileIDs}}
+              <div class="text-xs text-neon" style="margin-top: 0.25rem;">ATTACHED FILES: {{len .FileIDs}}</div>
+              {{end}}
+            </div>
+            <form action="{{$.Prefix}}/dms/recipients/delete" method="POST" style="margin: 0;">
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="recipient_id" value="{{.ID}}">
+              <button type="submit" class="btn-delete-recipient" title="Remove recipient" 
+                style="background: none; border: none; color: var(--critical); cursor: pointer; padding: 0.5rem; opacity: 0.7; transition: opacity 0.2s;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+        {{end}}
+      </div>
+      {{else}}
+      <p class="text-xs text-mono" style="opacity: 0.5; margin-bottom: 2rem;">NO RECIPIENTS CONFIGURED. DATA WILL BE DESTROYED UPON EXPIRATION.</p>
+      {{end}}
+
+      <div style="border-top: 1px solid rgba(57, 255, 20, 0.2); padding-top: 1.5rem;">
+        <h3 class="text-sm font-bold text-mono" style="margin-bottom: 1rem;">ADD NEW RECIPIENT</h3>
+        <form action="{{.Prefix}}/dms/recipients" method="POST">
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+            <input type="text" name="label" placeholder="LABEL (e.g. Brother)" class="glass-input" required>
+            <input type="text" name="address" placeholder="EMAIL / TELEGRAM ID" class="glass-input" required>
+          </div>
+
+          <div class="input-group" style="margin-bottom: 1rem;">
+            <label for="recipient-payload-message" class="text-xs font-semibold text-mono">PAYLOAD MESSAGE / DECRYPTION HINT</label>
+            <textarea id="recipient-payload-message" name="payload_message" class="glass-input" rows="2" maxlength="2000"
+              placeholder="Instructions for this recipient (e.g. Mnemonic hint)"></textarea>
+          </div>
+
+          {{if .Files}}
+          <div
+            style="margin-bottom: 1rem; max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 4px;">
+            <div class="text-xs font-bold text-mono"
+              style="margin-bottom: 0.5rem; position: sticky; top: 0; background: #000;">SELECT FILES TO ATTACH:</div>
+            {{range .Files}}
+            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; cursor: pointer;">
+              <input type="checkbox" name="files" value="{{.ID}}">
+              <span class="text-xs text-mono">{{.OriginalName}}</span>
+            </label>
+            {{end}}
+          </div>
+          {{else}}
+          <div class="text-xs text-mono" style="opacity: 0.5; margin-bottom: 1rem;">NO FILES AVAILABLE TO ATTACH</div>
+          {{end}}
+
+          <button type="submit" class="btn-outline">ADD RECIPIENT</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Heartbeat Card -->
+    <div class="glass-card">
+      <h2 class="text-xl font-bold uppercase" style="margin-bottom: 1rem;">HEARTBEAT CONTROL</h2>
+      <p class="text-sm font-light" style="margin-bottom: 1.5rem; opacity: 0.7;">
+        MANUALLY TRIGGER A HEARTBEAT SIGNAL TO RESET THE COUNTDOWN TIMER AND CONFIRM YOUR STATUS.
+      </p>
+
+      <form action="{{.Prefix}}/dms/heartbeat" method="POST">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <button type="submit" class="btn-neon"
+          style="width: 100%; padding: 1.5rem; gap: 1rem;"
+          {{if not .UserSettings.DMSActive}}disabled{{end}}>
+          <span class="text-base font-bold uppercase">SEND HEARTBEAT</span>
+        </button>
+      </form>
+
+      {{if .UserSettings.DMSActive}}
+      <p class="text-xs text-mono" style="text-align: center; margin-top: 1rem; opacity: 0.4;">RESET TIMER TO FULL
+        CAPACITY</p>
+      {{end}}
+    </div>
+
+    <!-- Warning Card -->
+    <div class="glass-card status-critical">
+      <h2 class="text-xl font-bold text-critical" style="margin-bottom: 1rem;">CRITICAL WARNING</h2>
+      <p class="text-sm font-light" style="margin-bottom: 1rem;">
+        When the timer reaches zero, all files and keys will be <strong class="font-bold">permanently
+          destroyed</strong>.
+      </p>
+      <p class="text-xs font-light text-mono" style="opacity: 0.8;">
+        THIS PROCESS IS IRREVERSIBLE. THERE ARE NO COPIES OR OVERRIDES ONCE THE PROTOCOL TRIGGERS.
+      </p>
+    </div>
+  </div>
+</div>
+{{end}}

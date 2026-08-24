@@ -1,0 +1,149 @@
+{{define "content"}}
+{{/* Auto-refresh every 30 seconds to get updated canary count after confirmations */}}
+<meta http-equiv="refresh" content="30">
+<div class="screen-header">
+  <h1 class="text-3xl font-extrabold glow">DASHBOARD</h1>
+  <p class="subtitle text-sm font-light">REAL-TIME STATUS OF YOUR VAULT</p>
+</div>
+
+<div class="bento-grid">
+  <!-- Tor Status -->
+  <div class="glass-card {{if .Status.Tor.Running}}status-active{{else}}status-critical{{end}}">
+    <div class="card-header">
+      <div class="card-icon"></div>
+      <h2 class="text-xl font-bold">TOR NETWORK</h2>
+    </div>
+    <div class="card-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+      <div class="status-indicator">
+        <div class="status-dot {{if .Status.Tor.Running}}active{{else if eq .Status.Tor.Error "Checking status..."}}pending{{end}}"></div>
+        <span class="text-mono font-semibold text-{{if .Status.Tor.Running}}neon{{else if eq .Status.Tor.Error "Checking status..."}}yellow{{else}}critical{{end}}">
+          {{if .Status.Tor.Running}}
+            ONLINE
+          {{else if eq .Status.Tor.Error "Checking status..."}}
+            PENDING
+          {{else}}
+            OFFLINE
+          {{end}}
+        </span>
+      </div>
+      {{if and .Status.Tor.Error (ne .Status.Tor.Error "Checking status...")}}
+      <p class="text-critical text-mono" style="margin-top: 0.5rem; font-size: 0.6rem;">{{.Status.Tor.Error}}</p>
+      {{end}}
+    </div>
+    <div class="card-footer text-mono" style="text-align: center;">
+    </div>
+  </div>
+
+  <!-- Monero Status -->
+  <div class="glass-card {{if .Status.Monero.Reachable}}status-active{{else}}status-critical{{end}}">
+    <div class="card-header">
+      <div class="card-icon"></div>
+      <h2 class="text-xl font-bold">MONERO WALLET</h2>
+    </div>
+    <div class="card-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+      <div class="status-indicator">
+        <div class="status-dot {{if .Status.Monero.Reachable}}active{{else if eq .Status.Monero.Error "Checking wallet..."}}pending{{end}}"></div>
+        <span class="text-mono font-semibold text-{{if .Status.Monero.Reachable}}neon{{else if eq .Status.Monero.Error "Checking wallet..."}}yellow{{else}}critical{{end}}">
+          {{if .Status.Monero.Reachable}}
+            ONLINE
+          {{else if eq .Status.Monero.Error "Checking wallet..."}}
+            INITIALIZING
+          {{else}}
+            OFFLINE
+          {{end}}
+        </span>
+      </div>
+      {{if and .Status.Monero.Error (ne .Status.Monero.Error "Checking wallet...")}}
+      <p class="text-critical text-mono" style="margin-top: 0.5rem; font-size: 0.6rem;">{{.Status.Monero.Error}}</p>
+      {{end}}
+      {{if .Status.Monero.Reachable}}
+      <div class="wallet-stats" style="display: flex; gap: 2rem; margin-top: 1rem;">
+        <div class="stat">
+          <span class="text-xs font-light">AVAILABLE BALANCE</span>
+          <span class="text-base font-bold">{{formatXMR .Status.Monero.Balance}} XMR</span>
+        </div>
+      </div>
+      {{end}}
+    </div>
+    <div class="card-footer text-mono" style="text-align: center;">
+    </div>
+  </div>
+
+  <!-- Security Trap -->
+  <div class="glass-card {{if gt .Status.CanaryCount 0}}status-critical{{else}}status-active{{end}}">
+    <div class="card-header">
+      <div class="card-icon"></div>
+      <h2 class="text-xl font-bold">SECURITY TRAPS</h2>
+    </div>
+    <div class="card-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+      <div class="text-3xl font-extrabold {{if gt .Status.CanaryCount 0}}text-critical glow{{else}}text-neon{{end}}"
+        style="font-size: 2.5rem;">
+        {{.Status.CanaryCount}}
+      </div>
+    </div>
+    <div class="card-footer text-mono text-{{if gt .Status.CanaryCount 0}}critical{{else}}neon{{end}}" style="text-align: center;">
+      {{if gt .Status.CanaryCount 0}}{{.Status.CanaryCount}} Suspicious events found{{else}}No suspicious activity found{{end}}
+    </div>
+  </div>
+
+  <!-- DMS Status -->
+  <div class="glass-card {{if .Status.DMSActive}}status-active{{else}}status-muted{{end}}">
+    <div class="card-header">
+      <div class="card-icon"></div>
+      <h2 class="text-xl font-bold">DEAD MAN'S SWITCH</h2>
+    </div>
+    <div class="card-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+      <div class="status-indicator">
+        <div class="status-dot {{if .Status.DMSActive}}active{{else}}muted{{end}}"></div>
+        <span class="text-mono font-semibold text-{{if .Status.DMSActive}}neon{{else}}critical{{end}}">{{if .Status.DMSActive}}ACTIVE{{else}}INACTIVE{{end}}</span>
+      </div>
+      <p class="text-xs font-light" style="margin-top: 0.5rem;">
+        {{if .Status.DMSActive}}Your failsafe protection is active{{else}}The failsafe switch is currently disabled{{end}}
+      </p>
+    </div>
+    <div class="card-footer text-mono" style="text-align: center;">
+    </div>
+  </div>
+
+  <!-- Privacy Features Card -->
+  <div class="glass-card bento-wide">
+    <div class="card-header">
+      <div class="card-icon"></div>
+      <h2 class="text-xl font-bold">PRIVACY FEATURES</h2>
+    </div>
+    <div class="card-body">
+      <div class="features-list">
+        <div class="feature-item">
+          <div class="feature-check"></div>
+          <div>
+            <div class="text-sm font-bold">Zero-Knowledge Architecture</div>
+            <div class="text-xs font-light" style="opacity: 0.6;">Server cannot decrypt user data</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-check"></div>
+          <div>
+            <div class="text-sm font-bold">Tor-Only Routing</div>
+            <div class="text-xs font-light" style="opacity: 0.6;">All traffic routed through Tor network</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-check"></div>
+          <div>
+            <div class="text-sm font-bold">Monero Payments</div>
+            <div class="text-xs font-light" style="opacity: 0.6;">Untraceable cryptocurrency transactions</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-check"></div>
+          <div>
+            <div class="text-sm font-bold">No External CDNs</div>
+            <div class="text-xs font-light" style="opacity: 0.6;">Complete air-gap from third parties</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{{end}}

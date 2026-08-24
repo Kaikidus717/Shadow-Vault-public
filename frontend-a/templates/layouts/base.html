@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SHADOW VAULT | {{.Title}}</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png" sizes="32x32" />
+  <link rel="icon" type="image/png" href="/static/favicon.png" sizes="16x16" />
+  <link rel="shortcut icon" href="/static/favicon.png" />
+
+  <link rel="stylesheet" href="/static/css/theme.css">
+</head>
+
+<body class="sv-root">
+  {{if .IsAuthenticated}}
+  <nav class="main-nav">
+    <a href="{{.Prefix}}/dashboard" class="nav-brand text-mono glow"
+      style="text-decoration: none; color: #7fff7f;">SHADOW
+      VAULT</a>
+    {{if .IsHardwareSession}}
+    <span class="badge-hardware">PHYSICAL_KEY_ACTIVE</span>
+    {{end}}
+    {{if eq .DMSToken "EMERGENCY_MODE"}}
+    <span class="badge-emergency">EMERGENCY_ACCESS</span>
+    {{end}}
+    <div class="nav-links">
+      {{if ne .DMSToken "EMERGENCY_MODE"}}
+      <a href="{{.Prefix}}/dashboard" class="{{if eq .CurrentPage "dashboard"}}active{{end}}">DASHBOARD</a>
+      {{end}}
+      <a href="{{.Prefix}}/vault" class="{{if eq .CurrentPage " vault"}}active{{end}}">VAULT</a>
+      {{if ne .DMSToken "EMERGENCY_MODE"}}
+      <a href="{{.Prefix}}/trap" class="{{if eq .CurrentPage " trap"}}active{{end}}">SECURITY TRAPS</a>
+      <a href="{{.Prefix}}/dms" class="{{if eq .CurrentPage " dms"}}active{{end}}">DEAD MAN'S SWITCH</a>
+      <a href="{{.Prefix}}/settings" class="{{if eq .CurrentPage " settings"}}active{{end}}">SETTINGS</a>
+      {{end}}
+      <!-- Logout Confirmation Trigger -->
+      <label for="modal-logout" class="btn-logout" style="cursor: pointer;">LOGOUT</label>
+    </div>
+  </nav>
+
+  <!-- Logout Confirmation Modal (CSS-only) -->
+  <input type="checkbox" id="modal-logout" style="display: none;">
+  <div class="modal-overlay logout-overlay">
+    <div class="modal-content glass-card critical-border">
+      <div class="modal-header">
+        <h2 class="text-xl font-bold text-critical glow-critical">LOGOUT</h2>
+        <label for="modal-logout" class="close-btn" style="cursor: pointer;">&times;</label>
+      </div>
+      <div class="modal-body">
+        <p class="text-center font-medium">
+          Are you sure you want to logout?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <label for="modal-logout" class="btn-ghost">CANCEL</label>
+        <form action="{{.Prefix}}/logout" method="POST" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <button type="submit" class="btn-critical">CONFIRM</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <style>
+    .logout-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(1, 4, 9, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 99999;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #modal-logout:checked~.logout-overlay {
+      display: flex;
+    }
+
+    .logout-overlay .modal-content {
+      width: 90%;
+      max-width: 500px;
+      padding: 2rem;
+      position: relative;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .logout-overlay .critical-border {
+      border-color: var(--critical) !important;
+      box-shadow: 0 0 30px rgba(255, 0, 60, 0.2) !important;
+    }
+
+    .logout-overlay .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(57, 255, 20, 0.1);
+      padding-bottom: 1rem;
+    }
+
+    .logout-overlay .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--neon);
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .logout-overlay .modal-body {
+      margin-bottom: 2rem;
+      color: white;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .logout-overlay .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+    }
+
+    .glow-critical {
+      text-shadow: 0 0 10px rgba(255, 0, 60, 0.6);
+    }
+
+    @media (max-width: 480px) {
+      .logout-overlay .modal-content {
+        width: 95% !important;
+        padding: 1.5rem !important;
+      }
+      .logout-overlay .modal-header h2 {
+        font-size: 1rem !important;
+      }
+      .logout-overlay .modal-footer {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .logout-overlay .modal-footer .btn-ghost,
+      .logout-overlay .modal-footer form,
+      .logout-overlay .modal-footer button {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  </style>
+  {{end}}
+
+  <main class="container" style="flex: 1;">
+    {{template "content" .}}
+  </main>
+
+  <footer style="text-align: center; padding: 2rem; opacity: 0.3; font-size: 0.7rem;" class="text-mono">
+    &copy; 2026 SHADOW VAULT | JAVASCRIPT DISABLED
+  </footer>
+</body>
+
+</html>

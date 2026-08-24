@@ -1,0 +1,97 @@
+name: shadowvault-core
+services:
+  # Tor SOCKS proxy
+  tor-socks:
+    image: dperson/torproxy
+    ports:
+      - "9050:9050"
+      - "9051:9051"
+    environment:
+      - TOR_NewCircuitPeriod=120
+      - TOR_MaxCircuitDirtiness=900
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9050"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Monero wallet RPC - Seth for Privacy Docker image
+  # Connects to external daemon for blockchain access
+  monero-wallet:
+    image: ghcr.io/sethforprivacy/simple-monero-wallet-rpc:latest
+    # Note: Not using network_mode: host so port mapping works
+    ports:
+      - "${SHADOW_VAULT_MONERO_RPC_PORT:-18089}:${SHADOW_VAULT_MONERO_RPC_PORT:-18089}"
+    volumes:
+      - monero_data:/home/monero/wallet
+    command:
+      - "--daemon-address=${SHADOW_VAULT_MONERO_DAEMON_ADDRESS:-139.162.195.201:18081}"
+      - "--daemon-ssl=disabled"
+      - "--wallet-file=${SHADOW_VAULT_MONERO_WALLET_FILE:-/home/monero/wallet/shadowvault}"
+      - "--password=${SHADOW_VAULT_MONERO_WALLET_PASSWORD:-wallet_password_change_me}"
+      - "--rpc-bind-port=${SHADOW_VAULT_MONERO_RPC_PORT:-18089}"
+      - "--disable-rpc-login"
+      - "--trusted-daemon"
+      - "--no-initial-sync"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:18089/json_rpc", "-d", "{\"jsonrpc\":\"2.0\",\"method\":\"get_version\",\"id\":0}"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  # Shadow Vault backend
+  shadow-vault:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    # Note: Not using network_mode: host so port mapping works
+    volumes:
+      - ./data:/app/data
+      - ./shared:/app/shared
+      - ./tor-keys:/app/tor-keys
+    tmpfs:
+      - /tmp:size=12G
+    env_file:
+      - .env
+    environment:
+      - SHADOW_VAULT_GLOBAL_SALT=${SHADOW_VAULT_GLOBAL_SALT:-}
+      - SHADOW_VAULT_DB_PASSWORD=${SHADOW_VAULT_DB_PASSWORD:-}
+      - SHADOW_VAULT_DB_SALT=${SHADOW_VAULT_DB_SALT:-}
+      - SHADOW_VAULT_MONERO_RPC_ENDPOINT=${SHADOW_VAULT_MONERO_RPC_ENDPOINT:-http://monero-wallet:18089/json_rpc}
+      - SHADOW_VAULT_BREVO_API_KEY=${SHADOW_VAULT_BREVO_API_KEY:-}
+      - SHADOW_VAULT_PROTON_USER=${SHADOW_VAULT_PROTON_USER:-}
+      - SHADOW_VAULT_PROTON_PASS=${SHADOW_VAULT_PROTON_PASS:-}
+      - SHADOW_VAULT_SENDER_EMAIL=${SHADOW_VAULT_SENDER_EMAIL:-}
+      - SHADOW_VAULT_SENDER_NAME=${SHADOW_VAULT_SENDER_NAME:-}
+      - SHADOW_VAULT_PUBLIC_URL=${SHADOW_VAULT_PUBLIC_URL:-}
+      - SHADOW_VAULT_TELEGRAM_BOT_TOKEN=${SHADOW_VAULT_TELEGRAM_BOT_TOKEN:-}
+      - SHADOW_VAULT_TOR_SOCKS=tor-socks:9050
+      - SHADOW_VAULT_DEV_MODE=${SHADOW_VAULT_DEV_MODE:-0}
+    restart: unless-stopped
+    depends_on:
+      monero-wallet:
+        condition: service_healthy
+
+  # Tor hidden service
+  tor-hidden-service:
+    image: goldy/tor-hidden-service
+    environment:
+      - SHADOWVAULT_TOR_SERVICE_HOSTS=80:shadow-vault:8080
+      - SHADOWVAULT_TOR_SERVICE_VERSION=3
+    volumes:
+      - ./tor-keys:/var/lib/tor/hidden_service/
+    restart: unless-stopped
+    depends_on:
+      - shadow-vault
+
+networks:
+  default:
+    name: shadow-vault_default
+
+volumes:
+  monero_data:

@@ -1,0 +1,155 @@
+{{define "content"}}
+<div class="entry-screen" style="max-width: 600px; width: 100%; margin: 1rem auto; padding: 0 1rem; box-sizing: border-box;">
+    <div class="terminal-container glass-card dms-main-container">
+        <!-- Logo/Header -->
+        <div class="terminal-header"
+            style="text-align: center; margin-bottom: 2rem; border-bottom: 1px solid rgba(255, 0, 60, 0.4); padding-bottom: 1.5rem;">
+            <h1 class="text-xl font-extrabold glow-critical dms-main-title"
+                style="letter-spacing: 0.2rem; line-height: 1.2; margin-bottom: 0.5rem; color: var(--critical); word-break: break-word;">
+                EMERGENCY ACCESS</h1>
+            <p class="subtitle text-sm font-light text-mono" style="opacity: 0.8; color: var(--critical);">
+                FAILSAFE PROTOCOL TRIGGERED
+            </p>
+        </div>
+
+        {{if .Error}}
+        <!-- CSS-only Popup Overlay -->
+        <div id="error-popup-overlay"
+            style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; animation: fadeIn 0.3s ease-in-out;">
+            <div class="glass-card"
+                style="padding: 3rem; text-align: center; max-width: 450px; border-color: var(--critical); animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; position: relative;">
+
+                <a href="{{$.Prefix}}/dms/retrieve/{{if $.DMSRecipientID}}{{$.DMSRecipientID}}{{end}}?token={{$.DMSToken}}"
+                    style="position: absolute; top: 1rem; right: 1.2rem; color: var(--critical); text-decoration: none; font-size: 1.5rem; font-weight: bold; line-height: 1;">&times;</a>
+
+                <div class="glow-critical" style="margin-bottom: 1.5rem;">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--critical)"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto;">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-extrabold text-mono glow-critical"
+                    style="color: var(--critical); margin-bottom: 0.5rem; text-transform: uppercase;">ACCESS DENIED</h2>
+                <div class="text-mono text-sm font-bold"
+                    style="color: white; margin-bottom: 2.5rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.05em;">
+                    {{.Error}}</div>
+                <a class="btn-neon text-mono text-xs font-bold font-mono"
+                    href="{{$.Prefix}}/dms/retrieve/{{if $.DMSRecipientID}}{{$.DMSRecipientID}}{{end}}?token={{$.DMSToken}}"
+                    style="background: var(--critical); color: white; border-color: #ff4d6d; text-decoration: none; padding: 0.8rem 2rem; display: inline-block;">Okay</a>
+            </div>
+        </div>
+        <style>
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                }
+
+                to {
+                    opacity: 1;
+                }
+            }
+
+            @keyframes popIn {
+                from {
+                    transform: scale(0.9) translateY(20px);
+                    opacity: 0;
+                }
+
+                to {
+                    transform: scale(1) translateY(0);
+                    opacity: 1;
+                }
+            }
+        </style>
+        {{end}}
+
+        <div style="margin-bottom: 2rem; text-align: justify; line-height: 1.6;">
+            <p class="text-sm font-light text-mono" style="opacity: 0.8;">
+                The original owner of this vault has failed to verify their status. According to the pre-configured
+                <span class="text-critical font-bold">Dead Man's Switch</span> instructions, secure access is now being
+                extended to designated recipients.
+            </p>
+            <p class="text-sm font-light text-mono" style="opacity: 0.8; margin-top: 1rem;">
+                To proceed, you must provide the <span class="text-neon font-bold">emergency access password</span>
+                that was shared with you by the owner. Without this password, the data remains encrypted and
+                inaccessible.
+            </p>
+        </div>
+
+        <form action="{{.Prefix}}/dms/retrieve/{{.DMSRecipientID}}/auth" method="POST">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="token" value="{{.DMSToken}}">
+
+            <label for="password-input" class="text-xs font-bold text-mono">> ENTER EMERGENCY PASSWORD</label>
+            <input id="password-input" type="password" name="password" class="glass-input text-mono"
+                style="font-size: 1rem;" placeholder="Verification password required" required minlength="8">
+
+            <button type="submit" class="btn-neon"
+                style="width: 100%; margin-top: 1.5rem; background: var(--critical); border-color: #ff4d6d; color: white;">UNLOCK
+                EMERGENCY VAULT</button>
+        </form>
+
+        <div style="margin-top: 2rem; text-align: center;">
+            <p class="text-mono text-xs" style="opacity: 0.4;">This retrieval portal is temporary and will expire soon.
+            </p>
+        </div>
+
+        <!-- Security Notice -->
+        <div style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 0, 60, 0.2); opacity: 0.6;"
+            class="text-xs text-mono">
+            <div>FAILSAFE-PROTECTED RETRIEVAL</div>
+            <div style="margin-top: 0.25rem;">ZERO-KNOWLEDGE DECRYPTION</div>
+            <div style="margin-top: 0.25rem;">IP-BLOCKED BRUTEFORCE PROTECTION</div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .glow-critical {
+        text-shadow: 0 0 10px rgba(255, 0, 60, 0.6), 0 0 20px rgba(255, 0, 60, 0.4);
+    }
+
+    .dms-main-container {
+        padding: 2.5rem;
+        border-color: var(--critical);
+        width: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+        animation: fadeInPage 0.8s ease-out;
+    }
+
+    .dms-main-title {
+        font-size: 2rem;
+    }
+
+    @keyframes fadeInPage {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+        .dms-main-container {
+            padding: 1.5rem !important;
+        }
+        .dms-main-title {
+            font-size: 1.4rem !important;
+            letter-spacing: 0.1rem !important;
+        }
+        .subtitle {
+            font-size: 0.7rem !important;
+        }
+        /* Error popup mobile */
+        #error-popup-overlay .glass-card {
+            width: 95% !important;
+            padding: 1.5rem !important;
+            margin: 0 0.5rem;
+            box-sizing: border-box;
+        }
+        #error-popup-overlay h2 {
+            font-size: 1rem !important;
+        }
+    }
+</style>
+{{end}}

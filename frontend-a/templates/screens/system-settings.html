@@ -1,0 +1,736 @@
+{{define "content"}}
+<div class="settings-screen">
+  <div class="screen-header glass-card">
+    <h1 class="text-3xl font-extrabold glow">SYSTEM SETTINGS</h1>
+    <p class="subtitle text-sm font-light">ACCOUNT MANAGEMENT & BILLING</p>
+  </div>
+
+  <div class="settings-grid">
+    <!-- Storage Quota Card -->
+    <div class="quota-card glass-card">
+      <div class="card-header">
+        <h2 class="text-2xl font-bold">STORAGE QUOTA</h2>
+        <form action="{{.Prefix}}/billing/refresh" method="POST" style="display: inline;">
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <button type="submit" class="btn-refresh text-xs font-medium">
+            REFRESH
+          </button>
+        </form>
+      </div>
+
+      <div class="quota-display">
+        <div class="quota-amount">
+          <span class="text-4xl font-extrabold">{{formatBytes .StorageQuota}}</span>
+          <span class="text-sm font-light">TOTAL STORAGE</span>
+        </div>
+
+        <div class="quota-bar"
+          style="--quota-percent: {{if .StorageQuota}}{{percent .StorageUsed .StorageQuota}}{{else}}0{{end}}">
+          <div class="quota-fill" style="width: calc(var(--quota-percent) * 1%)"></div>
+        </div>
+
+        <div class="quota-stats">
+          <div class="stat">
+            <span class="text-xs font-light">USED</span>
+            <span class="text-sm font-semibold">{{formatBytes .StorageUsed}}</span>
+          </div>
+          <div class="stat">
+            <span class="text-xs font-light">AVAILABLE</span>
+            <span class="text-sm font-semibold">{{formatBytes .StorageRemaining}}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="upgrade-info">
+        <p class="text-xs font-light">
+          SEND MONERO TO YOUR PAYMENT ADDRESS TO AUTOMATICALLY UPGRADE YOUR STORAGE QUOTA.
+        </p>
+        <p class="text-xs font-medium text-mono" style="margin-top: 0.5rem;">
+          RATE: 0.1 XMR = 1 GB
+        </p>
+      </div>
+    </div>
+
+    <!-- Payment Card -->
+    <div class="payment-card glass-card">
+      <h2 class="text-xl font-semibold">MONERO PAYMENTS</h2>
+
+      <div class="payment-info">
+        <div class="info-item">
+          <span class="info-label text-xs font-light">TOTAL RECEIVED</span>
+          <span class="info-value text-lg font-bold">{{formatXMR .TotalReceived}} XMR</span>
+        </div>
+
+        <div class="info-item">
+          <span class="info-label text-xs font-light">Piconero</span>
+          <span class="info-value text-sm font-medium text-mono">{{.TotalReceived}}</span>
+        </div>
+      </div>
+
+      <div class="payment-address">
+        <span class="text-xs font-light">YOUR PAYMENT ADDRESS</span>
+        {{if .MoneroAvailable}}
+        <div class="address-box text-mono font-medium">
+          {{if .PaymentAddress}}{{.PaymentAddress}}{{else}}Generating...{{end}}
+        </div>
+        {{else}}
+        <div class="address-box text-mono font-medium" style="opacity: 0.6; font-style: italic;">
+          Monero wallet RPC not configured
+        </div>
+        <div class="alert-box"
+          style="margin-top: 1rem; border: 1px solid rgba(255, 193, 7, 0.3); background: rgba(255, 193, 7, 0.1); padding: 0.75rem; border-radius: 4px;">
+          <p class="text-xs font-light" style="color: #ffc107;">
+            Monero billing system is dormant. To enable untraceable payments and storage expansion, configure the
+            SHADOW_VAULT_MONERO_RPC_ENDPOINT in your environment.
+          </p>
+        </div>
+        {{end}}
+      </div>
+    </div>
+
+    <!-- Account Info Card -->
+    <div class="account-card glass-card">
+      <h2 class="text-xl font-semibold">ACCOUNT INFO</h2>
+
+      <div class="account-details">
+        <div class="detail-row">
+          <span class="detail-label text-xs font-light">USER ID</span>
+          <span class="detail-value text-sm font-medium text-mono">{{.DisplayID}}</span>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label text-xs font-light">AUTHENTICATION</span>
+          <span class="detail-value text-sm font-medium">12-WORD MNEMONIC</span>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label text-xs font-light">ENCRYPTION</span>
+          <span class="detail-value text-sm font-medium">ARGON2ID + AES-256</span>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label text-xs font-light">NETWORK</span>
+          <span class="detail-value text-sm font-medium">TOR-ONLY ROUTING</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Security Settings Card -->
+    <div class="security-card glass-card">
+      <h2 class="text-xl font-semibold">SECURITY SETTINGS</h2>
+
+      <form action="{{.Prefix}}/settings" method="POST">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+        <div class="security-options">
+          <div class="option-item">
+            <div class="option-info">
+              <span class="text-sm font-semibold">AUTO-LOCK SESSION</span>
+              <span class="text-xs font-light">AUTOMATICALLY LOG OUT AFTER 30 MINUTES OF INACTIVITY</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" name="auto_lock" {{if .UserSettings.AutoLockEnabled}}checked{{end}}>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="option-item">
+            <div class="option-info">
+              <span class="text-sm font-semibold">SECURE DELETE</span>
+              <span class="text-xs font-light">USE 3-PASS OVERWRITE WHEN DELETING FILES</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" name="secure_delete" {{if .UserSettings.SecureDeleteEnabled}}checked{{end}}>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="option-item">
+            <div class="option-info">
+              <span class="text-sm font-semibold">SECURITY TRAP</span>
+              <span class="text-xs font-light">MONITOR VAULT FOR UNAUTHORIZED ACCESS</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" name="canary_trap" {{if .UserSettings.CanaryTrapEnabled}}checked{{end}}>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+
+        </div>
+
+        <button type="submit" class="btn-neon" style="width: 100%; margin-top: 1.5rem;">SAVE POLICY</button>
+      </form>
+    </div>
+
+    <!-- Pricing Tiers Card -->
+    <div class="pricing-card glass-card">
+      <h2 class="text-xl font-semibold">STORAGE TIERS</h2>
+
+      <div class="tiers-list">
+        <div class="tier-item">
+          <div class="tier-badge free">
+            <span class="text-xs font-bold">FREE</span>
+          </div>
+          <div class="tier-info">
+            <span class="text-sm font-semibold">100 MB</span>
+            <span class="text-xs font-light">DEFAULT ALLOCATION</span>
+          </div>
+        </div>
+
+        <div class="tier-item">
+          <div class="tier-badge">
+            <span class="text-xs font-bold">0.1 XMR</span>
+          </div>
+          <div class="tier-info">
+            <span class="text-sm font-semibold">100 GB</span>
+          </div>
+        </div>
+
+        <div class="tier-item">
+          <div class="tier-badge">
+            <span class="text-xs font-bold">1.0 XMR</span>
+          </div>
+          <div class="tier-info">
+            <span class="text-sm font-semibold">1 TB</span>
+          </div>
+        </div>
+
+        <div class="tier-item">
+          <div class="tier-badge premium">
+            <span class="text-xs font-bold">10 XMR</span>
+          </div>
+          <div class="tier-info">
+            <span class="text-sm font-semibold">10 TB</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danger Zone Card -->
+    <div class="danger-card glass-card">
+      <h2 class="text-xl font-semibold text-critical">DANGER ZONE</h2>
+
+      <div class="danger-actions">
+        <!-- Trigger for Purge Modal -->
+        <label for="modal-purge" class="btn-critical">
+          DELETE ALL FILES
+        </label>
+
+        <!-- Trigger for Destroy Modal -->
+        <label for="modal-destroy" class="btn-critical">
+          DESTROY ACCOUNT
+        </label>
+      </div>
+
+      <p class="text-xs font-light" style="margin-top: 1rem; color: rgba(255, 0, 60, 0.8);">
+        THESE ACTIONS ARE <strong class="font-bold">IRREVERSIBLE</strong>. USE WITH EXTREME CAUTION.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Purge Confirmation Modal (CSS-only using checkbox hack) -->
+<input type="checkbox" id="modal-purge" style="display: none;">
+
+<div id="modal-purge-overlay" class="modal-overlay">
+  <div class="modal-content glass-card">
+    <div class="modal-header">
+      <h2 class="text-xl font-bold" style="color: var(--critical);">Empty your vault?</h2>
+      <label for="modal-purge" class="close-link">&times;</label>
+    </div>
+    <div class="modal-body">
+      <p class="text-sm font-light" style="color: white;">
+        This will permanently delete everything inside. Once it’s gone, there's no way to get it back. Are you sure?
+      </p>
+    </div>
+    <div class="modal-footer">
+      <label for="modal-purge" class="btn-ghost">NO</label>
+      <form action="{{.Prefix}}/vault/purge" method="POST" style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <button type="submit" class="btn-critical">YES</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Destroy Account Modal (CSS-only using checkbox hack) -->
+<input type="checkbox" id="modal-destroy" style="display: none;">
+
+<div id="modal-destroy-overlay" class="modal-overlay">
+  <div class="modal-content glass-card">
+    <form action="{{.Prefix}}/account/destroy" method="POST" style="width: 100%;">
+      <div class="modal-header">
+        <h2 class="text-xl font-bold" style="color: var(--critical);">WARNING: IRREVERSIBLE DELETION</h2>
+        <label for="modal-destroy" class="close-link">&times;</label>
+      </div>
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="modal-body">
+        <p class="text-sm font-light" style="color: white;">
+          Initiating this process will cryptographically shred all stored data and purge your credentials. This action
+          cannot be undone.
+        </p>
+        <div class="input-group" style="margin-top: 1rem;">
+          <label class="text-xs font-bold text-neon" for="destroy-mnemonic"
+            style="display: block; margin-bottom: 0.5rem;">ENTER PASSPHRASE</label>
+          <input type="password" id="destroy-mnemonic" name="mnemonic" class="glass-input"
+            placeholder="Enter your 12-word secret" style="width: 100%;" required />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <label for="modal-destroy" class="btn-ghost">CANCEL</label>
+        <button type="submit" class="btn-critical">DESTROY FOREVER</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .settings-screen {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 0;
+  }
+
+  .screen-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding: 2rem;
+  }
+
+  .subtitle {
+    color: rgba(57, 255, 20, 0.6);
+    margin-top: 0.5rem;
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+
+  /* Card Styles */
+  .quota-card,
+  .payment-card,
+  .account-card,
+  .security-card,
+  .pricing-card,
+  .danger-card {
+    padding: 1.5rem;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .btn-refresh {
+    background: transparent;
+    border: 1px solid rgba(57, 255, 20, 0.3);
+    color: var(--neon);
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .btn-refresh:hover {
+    border-color: var(--neon);
+    background: rgba(57, 255, 20, 0.1);
+  }
+
+  /* Quota Display */
+  .quota-display {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .quota-amount {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .quota-amount .text-4xl {
+    color: var(--neon);
+  }
+
+  .quota-bar {
+    height: 8px;
+    background: rgba(57, 255, 20, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .quota-fill {
+    height: 100%;
+    background: var(--neon);
+    box-shadow: 0 0 10px var(--neon);
+    transition: width 0.3s;
+  }
+
+  .quota-stats {
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  /* Payment Info */
+  .payment-info {
+    margin-bottom: 1.5rem;
+  }
+
+  .info-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(57, 255, 20, 0.1);
+  }
+
+  .info-value {
+    color: var(--neon);
+  }
+
+  /* Address Box */
+  .payment-address {
+    margin-top: 1rem;
+  }
+
+  .address-box {
+    background: rgba(57, 255, 20, 0.05);
+    border: 1px solid rgba(57, 255, 20, 0.2);
+    padding: 0.75rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    word-break: break-all;
+    font-size: 0.75rem;
+  }
+
+  /* Account Details */
+  .account-details {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(57, 255, 20, 0.1);
+  }
+
+  /* Security Options */
+  .security-options {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .option-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .option-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1;
+  }
+
+  /* Toggle Switch */
+  .toggle {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(57, 255, 20, 0.2);
+    transition: 0.3s;
+    border-radius: 24px;
+  }
+
+  .toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: rgba(57, 255, 20, 0.5);
+    transition: 0.3s;
+    border-radius: 50%;
+  }
+
+  .toggle input:checked+.toggle-slider {
+    background-color: var(--neon);
+  }
+
+  .toggle input:checked+.toggle-slider:before {
+    transform: translateX(26px);
+    background-color: white;
+  }
+
+  /* Pricing Tiers */
+  .tiers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .tier-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    background: rgba(57, 255, 20, 0.05);
+    border-radius: 4px;
+  }
+
+  .tier-badge {
+    background: rgba(57, 255, 20, 0.2);
+    color: var(--neon);
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+  }
+
+  .tier-badge.free {
+    background: rgba(57, 255, 20, 0.1);
+    border: 1px solid var(--neon);
+  }
+
+  .tier-badge.premium {
+    background: rgba(255, 193, 7, 0.2);
+    color: #ffc107;
+  }
+
+  .tier-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  /* Danger Zone */
+  .danger-card {
+    background: rgba(255, 0, 60, 0.05);
+    border-color: var(--critical);
+  }
+
+  .danger-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+
+
+  /* Modal Styles */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.9);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-content {
+    width: 90%;
+    max-width: 500px;
+    padding: 2rem;
+    position: relative;
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+    background: #0a0f14;
+    border: 1px solid rgba(57, 255, 20, 0.3);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(57, 255, 20, 0.1);
+    padding-bottom: 1rem;
+  }
+
+  .close-link {
+    text-decoration: none;
+    color: var(--neon);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .modal-body {
+    margin-bottom: 2rem;
+    color: rgba(57, 255, 20, 0.8);
+    line-height: 1.6;
+    text-align: left;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+  }
+
+
+
+  /* Show modals when checkbox is checked - each checkbox shows its own modal */
+  #modal-purge:checked~#modal-purge-overlay {
+    display: flex;
+  }
+
+  #modal-destroy:checked~#modal-destroy-overlay {
+    display: flex;
+  }
+
+  /* Glass Input */
+  .glass-input {
+    background: rgba(57, 255, 20, 0.05);
+    border: 1px solid rgba(57, 255, 20, 0.3);
+    color: var(--neon);
+    padding: 0.75rem;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    width: 100%;
+  }
+
+  .glass-input:focus {
+    outline: none;
+    border-color: var(--neon);
+    box-shadow: 0 0 10px rgba(57, 255, 20, 0.2);
+  }
+
+  .glass-input::placeholder {
+    color: rgba(57, 255, 20, 0.4);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .settings-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .settings-screen {
+      padding: 1rem 0;
+    }
+    .screen-header {
+      padding: 1rem;
+    }
+    .screen-header h1 {
+      font-size: 1.4rem !important;
+    }
+    .quota-card,
+    .payment-card,
+    .account-card,
+    .security-card,
+    .pricing-card,
+    .danger-card {
+      padding: 1rem;
+    }
+    .card-header {
+      flex-direction: column;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+    .quota-amount .text-4xl {
+      font-size: 1.5rem !important;
+    }
+    .quota-stats {
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .detail-row {
+      flex-direction: column;
+      gap: 0.25rem;
+      align-items: flex-start;
+    }
+    .option-item {
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .option-info span.text-xs {
+      font-size: 0.65rem !important;
+    }
+    .address-box {
+      font-size: 0.65rem;
+      padding: 0.75rem;
+    }
+    .tier-item {
+      padding: 0.75rem;
+    }
+    .tier-badge {
+      min-width: 60px;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.65rem;
+    }
+    .danger-actions {
+      flex-direction: column;
+    }
+    .danger-actions label,
+    .danger-actions .btn-critical {
+      width: 100%;
+      text-align: center;
+    }
+    /* Modals on mobile */
+    .modal-content {
+      width: 95% !important;
+      padding: 1.25rem !important;
+    }
+    .modal-header h2 {
+      font-size: 0.9rem !important;
+      word-break: break-word;
+    }
+    .modal-footer {
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .modal-footer .btn-ghost,
+    .modal-footer .btn-critical,
+    .modal-footer form,
+    .modal-footer button {
+      width: 100%;
+    }
+  }
+</style>
+
+{{end}}

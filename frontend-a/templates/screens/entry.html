@@ -1,0 +1,174 @@
+{{define "content"}}
+<div class="entry-screen" style="max-width: 600px; margin: 2rem auto;">
+  <div class="terminal-container glass-card entry-main-container">
+    <!-- Logo/Header -->
+    <div class="terminal-header"
+      style="text-align: center; margin-bottom: 2rem; border-bottom: 1px solid rgba(57, 255, 20, 0.2); padding-bottom: 1.5rem;">
+      <h1 class="entry-main-title font-extrabold glow text-neon"
+        style="line-height: 1.2; margin-bottom: 0.5rem; opacity: 0.6;">SHADOW VAULT</h1>
+      <p class="subtitle text-sm font-light text-mono" style="opacity: 0.6;">
+        {{if eq .CurrentPage "register"}}CREATE YOUR VAULT{{else}}PLEASE SIGN IN{{end}}
+      </p>
+    </div>
+
+    {{if .Error}}
+    <div class="alert-box text-mono text-xs"
+      style="margin-bottom: 1.5rem; text-align: center; border-color: var(--critical); background: rgba(255, 0, 60, 0.1);">
+      <span class="text-critical font-bold">ERROR: {{.Error}}</span>
+    </div>
+    {{end}}
+
+    {{if .Success}}
+    <div class="alert-box text-mono text-xs" style="margin-bottom: 1.5rem; text-align: center;">
+      <span class="text-neon font-bold">{{.Success}}</span>
+    </div>
+    {{end}}
+
+    {{if eq .CurrentPage "register"}}
+    {{if .Mnemonic}}
+    <div style="text-align: center;">
+      <h3 class="text-white text-xs font-bold" style="margin-bottom: 1rem;">Please write this down. For your security it can't be recovered if lost.</h3>
+      <div class="glass-input text-mono"
+        style="font-size: 1.1rem; line-height: 1.6; text-align: center; border-color: var(--neon); background: rgba(0,0,0,0.4); padding: 1.5rem; margin-bottom: 1rem;">
+        {{.Mnemonic}}
+      </div>
+      <p class="text-xs font-light" style="margin-bottom: 2rem; opacity: 0.6;">This phrase is your only way to access your vault.</p>
+
+      <label for="modal-toggle" class="btn-neon"
+        style="display: block; width: 100%; text-align: center; text-decoration: none; cursor: pointer;">I HAVE SECURED MY PHRASE</label>
+    </div>
+    {{else}}
+    <div style="text-align: center;">
+      <p class="text-sm font-light text-mono" style="margin-bottom: 2rem; opacity: 0.7;">Your unique vault key is generated locally using system entropy.</p>
+      <a href="/register-generate" class="btn-neon" style="width: 100%;">GENERATE KEY</a>
+    </div>
+    {{end}}
+    <div style="margin-top: 2rem; text-align: center;">
+      <a href="/login" class="text-mono text-xs" style="display: inline-block; padding: 0.5rem 1.5rem; color: #ff6b6b; text-decoration: none; opacity: 1; border: none;">BACK</a>
+    </div>
+    {{else}}
+    <form action="{{.Prefix}}/auth/login" method="POST">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label for="secret-input" class="text-xs font-bold text-mono">> Passphrase</label>
+      <textarea id="secret-input" name="secret" class="glass-input text-mono"
+        style="min-height: 80px; font-size: 0.8rem;" placeholder="word1 word2 word3 ... word12" required></textarea>
+      <button type="submit" class="btn-neon" style="width: 100%; margin-top: 1rem;">ACCESS VAULT</button>
+    </form>
+    <div style="margin-top: 2rem; text-align: center;">
+      <p class="text-mono text-xs" style="opacity: 0.4; margin-bottom: 1rem;">NEW USER?</p>
+      <a href="/register" class="btn-neon" style="font-size: 0.7rem;">CREATE A NEW VAULT</a>
+    </div>
+    {{end}}
+
+    <!-- Security Notice -->
+    <div style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(57, 255, 20, 0.2); opacity: 0.6;"
+      class="text-xs text-mono">
+      <div>ZERO-KNOWLEDGE ARCHITECTURE</div>
+      <div style="margin-top: 0.25rem;">ADMIN-BLIND ENCRYPTION</div>
+      <div style="margin-top: 0.25rem;">TOR-ONLY ROUTING</div>
+    </div>
+  </div>
+</div>
+
+<input type="checkbox" id="modal-toggle" style="display: none;">
+
+<!-- Registration Reminder Modal -->
+<div class="modal-overlay">
+  <div
+    style="background: #0a0a0a; border: 2px solid #ff003c; border-radius: 8px; padding: 2rem; max-width: 400px; text-align: center; color: #39ff14;">
+    <h2 style="color: #ff003c; margin-bottom: 1rem; font-size: 1.25rem;">IMPORTANT CONFIRMATION</h2>
+    <p style="margin-bottom: 1.5rem; opacity: 0.9; color: white;">
+      If you lose this phrase, your data cannot be recovered. There are no backups stored on our servers.
+    </p>
+    <p style="font-weight: bold; margin-bottom: 2rem; color: white;">
+      Have you safely stored your recovery phrase?
+    </p>
+    <div style="display: flex; gap: 1rem; justify-content: center;">
+      <label for="modal-toggle"
+        style="background: transparent; border: 1px solid #39ff14; color: #39ff14; padding: 0.75rem 1.5rem; cursor: pointer; text-decoration: none;">GO
+        BACK</label>
+      <form action="{{.Prefix}}/auth/register" method="POST" style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="mnemonic" value="{{.Mnemonic}}">
+        <button type="submit"
+          style="background: #39ff14; border: none; color: #000; padding: 0.75rem 1.5rem; cursor: pointer; font-weight: bold;">YES,
+          CREATE VAULT</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.9);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #modal-toggle:checked~.modal-overlay {
+    display: flex !important;
+  }
+
+  .entry-main-container {
+    padding: 2.5rem;
+    animation: fadeInEntry 0.8s ease-out;
+  }
+
+  .entry-main-title {
+    font-size: 2rem;
+    letter-spacing: 0.5em;
+  }
+
+  @keyframes fadeInEntry {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    .entry-main-container {
+      padding: 1.5rem !important;
+    }
+    .entry-main-title {
+      font-size: 1.4rem !important;
+      letter-spacing: 0.2em !important;
+    }
+    .subtitle {
+      font-size: 0.7rem !important;
+    }
+    .glass-input {
+      font-size: 0.8rem !important;
+    }
+    /* Registration modal mobile */
+    .modal-overlay > div {
+      width: 95% !important;
+      padding: 1.5rem !important;
+      margin: 0 0.5rem;
+      box-sizing: border-box;
+    }
+    .modal-overlay > div > div:last-child {
+      flex-direction: column !important;
+      gap: 0.5rem !important;
+    }
+    .modal-overlay h2 {
+      font-size: 1rem !important;
+    }
+    .modal-overlay p {
+      font-size: 0.85rem !important;
+    }
+    .modal-overlay label,
+    .modal-overlay button[type="submit"] {
+      width: 100% !important;
+      text-align: center !important;
+      box-sizing: border-box;
+    }
+  }
+</style>
+
+{{end}}

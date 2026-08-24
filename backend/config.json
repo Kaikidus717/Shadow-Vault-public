@@ -1,0 +1,8 @@
+{
+  "main_xmr_addresses": [
+    "44AFFq5kSiGBo3SBYXfboG9eJaQAe4ynNe60pXZq1",
+    "44AFFq5kSiGBo3SBYXfboG9eJaQAe4ynNe60pXZq2"
+  ],
+  "sweep_enabled": true,
+  "sweep_min_amount": 1000000000
+}

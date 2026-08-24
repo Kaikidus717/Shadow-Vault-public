@@ -1,0 +1,195 @@
+{{define "content"}}
+{{/* Auto-refresh every 30 seconds for intrusion detection */}}
+<meta http-equiv="refresh" content="30">
+<div class="canary-screen" style="margin: 0 auto; max-width: 1200px; padding: 2rem 1rem; box-sizing: border-box;">
+  <div class="screen-header glass-card {{if gt .UnconfirmedCount 0}}status-critical{{else if .Events}}status-active{{end}} container-header-canary">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+      <h1 class="header-title-canary font-extrabold glow">SECURITY TRAP</h1>
+      <p class="subtitle text-sm font-light">INTRUSION DETECTION SYSTEM</p>
+      <p class="text-xs font-light text-mono text-desc-canary" style="opacity: 0.5; margin-top: 0.25rem;">(Triggers on Modify/Delete
+        operations)</p>
+    </div>
+
+    {{if gt .UnconfirmedCount 0}}
+    <div class="alert-box alert-box-canary"
+      style="display: flex; align-items: center; gap: 1.5rem; border-color: var(--critical); background: rgba(255, 0, 60, 0.1); box-sizing: border-box; flex-wrap: wrap; padding: 1.5rem;">
+      <span class="alert-icon">⚠</span>
+      <div style="display: flex; flex-direction: column; gap: 0.25rem; flex: 1;">
+        <span class="alert-title-text font-bold text-critical">BREACH DETECTED</span>
+        <span class="text-xs font-light alert-subtitle-text">{{.UnconfirmedCount}} unauthorized access events in log</span>
+      </div>
+      <a href="/trap" class="btn-critical btn-refresh-canary">REFRESH LOG</a>
+    </div>
+    {{else if .Events}}
+    <div class="alert-box alert-box-canary"
+      style="display: flex; align-items: center; gap: 1.5rem; border-color: var(--neon); background: rgba(57, 255, 20, 0.1); box-sizing: border-box; flex-wrap: wrap; padding: 1.5rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.25rem; flex: 1;">
+        <span class="alert-title-text font-bold text-neon">ALL CLEAR</span>
+        <span class="text-xs font-light alert-subtitle-text">All events confirmed - no breaches detected</span>
+      </div>
+      <a href="/trap" class="btn-neon btn-refresh-canary">REFRESH LOG</a>
+    </div>
+    {{else}}
+    <div style="text-align: center;">
+      <a href="/trap" class="btn-neon btn-refresh-canary">REFRESH LOG</a>
+    </div>
+    {{end}}
+  </div>
+
+  {{if .Events}}
+  <div class="events-container">
+    <div class="glass-card"
+      style="padding: 1rem 1.5rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+      <h2 class="text-xl font-bold">INTRUSION LOG</h2>
+      <span
+        class="{{if gt .UnconfirmedCount 0}}text-critical{{else}}text-neon{{end}} text-sm font-bold">{{if gt .UnconfirmedCount 0}}{{.UnconfirmedCount}} BREACHES{{else}}No Suspicious Activity Detected{{end}}</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      {{range .Events}}
+      {{if .Confirmed}}
+      <div class="glass-card canary-confirmed"
+        style="display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 1.5rem; box-sizing: border-box; flex-wrap: wrap;">
+        {{else}}
+      <div class="glass-card canary-unconfirmed"
+        style="display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 1.5rem; box-sizing: border-box; flex-wrap: wrap;">
+        {{end}}
+          <div style="font-size: 1.5rem;">
+            {{if eq .Op "READ"}}READ{{else if eq .Op "WRITE"}}MOD{{else if eq .Op "DELETE"}}DEL{{else}}{{.Op}}{{end}}
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div class="text-mono font-bold"
+              style="overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.25rem; word-break: break-all; white-space: normal;">{{.Path}}
+            </div>
+            <div style="display: flex; gap: 1.5rem;">
+              <span class="{{if .Confirmed}}text-neon{{else}}text-critical{{end}} text-xs font-bold">{{.Op}}</span>
+              <span class="text-mono text-xs font-light" style="opacity: 0.6;">{{formatDate .OccurredAt}}</span>
+              {{if .Confirmed}}
+              <span class="badge-confirmed">CONFIRMED</span>
+              {{end}}
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            {{if .Confirmed}}
+            <span class="badge-safe">SAFE</span>
+            {{else}}
+            <span class="badge-high">HIGH</span>
+            {{/* HTML-only form to confirm "was me" - no JavaScript required */}}
+            <form method="POST" action="/api/trap/confirm-form" style="display: inline;">
+              <input type="hidden" name="event_id" value="{{.ID}}">
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <button type="submit" class="btn-confirm">CONFIRM</button>
+            </form>
+            {{end}}
+          </div>
+        </div>
+        {{end}}
+      </div>
+    </div>
+    {{else}}
+    <div class="glass-card" style="text-align: center; padding: 5rem 2rem; opacity: 0.4;">
+      <div style="font-size: 4rem; margin-bottom: 1.5rem;">✓</div>
+      <h2 class="text-2xl font-bold text-neon">ALL CLEAR</h2>
+      <p class="text-sm text-neon">No unauthorized access attempts detected by the system.</p>
+      <div class="alert-box"
+        style="margin-top: 2rem; max-width: 500px; margin-left: auto; margin-right: auto; padding: 1rem; border-color: rgba(57, 255, 20, 0.2); background: rgba(57, 255, 20, 0.05);">
+        <p class="text-xs text-mono font-light">The security trap monitors your vault for suspicious activity. Any
+          unauthorized file access will trigger a high-severity alert here.</p>
+      </div>
+    </div>
+    {{end}}
+  </div>
+
+  <style>
+    .canary-unconfirmed {
+      border-left: 4px solid var(--critical);
+    }
+
+    .canary-confirmed {
+      border-left: 4px solid var(--neon);
+      opacity: 0.7;
+    }
+
+    .container-header-canary {
+       padding: 1.5rem;
+    }
+    .header-title-canary {
+        font-size: 2rem;
+    }
+
+    @media (max-width: 600px) {
+        .container-header-canary { padding: 1rem !important; }
+        .header-title-canary { font-size: 1.6rem !important; }
+        .text-desc-canary { font-size: 0.6rem !important; }
+        .alert-box-canary { padding: 1rem !important; gap: 0.75rem !important; }
+        .alert-title-text { font-size: 1rem !important; }
+        .btn-refresh-canary { width: 100%; text-align: center; font-size: 0.75rem !important; }
+        
+        .canary-confirmed, .canary-unconfirmed {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 1rem !important;
+            padding: 1rem !important;
+        }
+
+        .alert-icon-large { font-size: 1.5rem !important; }
+    }
+
+    .btn-confirm {
+      background: transparent;
+      border: 1px solid var(--neon);
+      color: var(--neon);
+      padding: 0.3rem 0.8rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      font-weight: bold;
+      font-family: inherit;
+    }
+
+    .btn-confirm:hover {
+      background: var(--neon);
+      color: #000;
+    }
+
+    .badge-confirmed {
+      background: var(--neon);
+      color: #000;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      font-size: 0.65rem;
+      font-weight: bold;
+    }
+
+    .badge-safe {
+      background: var(--neon);
+      color: #000;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: bold;
+    }
+
+    .badge-high {
+      background: var(--critical);
+      color: white;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-weight: bold;
+      font-size: 0.7rem;
+    }
+
+    .alert-icon {
+      font-size: 2rem;
+      animation: shake 0.5s infinite;
+      display: inline-block;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+  </style>
+{{end}}

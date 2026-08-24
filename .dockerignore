@@ -1,0 +1,55 @@
+# Shadow Vault - Docker Ignore
+
+# Node modules (will be installed during build)
+node_modules/
+frontend-b/node_modules/
+
+# Build outputs
+frontend-b/build/
+frontend-b/dist/
+
+# Environment files
+.env
+*.env.local
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+backend/data/
+
+# Tor keys
+tor-keys/
+
+# Shared directory
+shared/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Docker
+# Note: Include Dockerfile for building
+# docker-compose.yml is for local dev, not inside image
+
+# Documentation
+*.md
+docs/
+
+# Test files
+*_test.go
+
+# Temporary files
+*.tmp
+*.temp
+*.log

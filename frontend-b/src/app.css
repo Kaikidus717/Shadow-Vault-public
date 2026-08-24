@@ -1,0 +1,449 @@
+/* Inter Font Family - Premium Typography */
+@font-face {
+  font-family: 'Inter';
+  src: url('/static/fonts/Inter-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/static/fonts/Inter-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/static/fonts/Inter-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/static/fonts/Inter-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/static/fonts/Inter-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/static/fonts/Inter-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* JetBrains Mono - Code/Terminal Font */
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/static/fonts/JetBrainsMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/static/fonts/JetBrainsMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  /* Core Palette */
+  --void: #242424;
+  --glass: rgba(30, 30, 30, 0.7);
+  --neon: #39FF14;
+  --critical: #FF003C;
+  --ghost: rgba(57, 255, 20, 0.1);
+
+  /* Typography */
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Spacing (Bento Grid) */
+  --gap: 1rem;
+  --radius: 12px;
+
+  /* Effects */
+  --blur: 15px;
+  --glow: 0 0 20px var(--neon);
+  --transition: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-ui);
+  background: var(--void);
+  color: #ffffff;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* CRT Scanline Effect */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(0deg,
+      rgba(0, 0, 0, 0.15),
+      rgba(0, 0, 0, 0.15) 1px,
+      transparent 1px,
+      transparent 2px);
+  pointer-events: none;
+  z-index: 9999;
+  animation: scanline 8s linear infinite;
+}
+
+@keyframes scanline {
+  0% {
+    transform: translateY(0);
+  }
+
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+/* Noise Overlay */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0.5;
+}
+
+/* Glass Card Base */
+.glass-card {
+  background: var(--glass);
+  backdrop-filter: blur(var(--blur));
+  border: 1px solid rgba(57, 255, 20, 0.3);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  transition: all 0.3s var(--transition);
+}
+
+.glass-card:hover {
+  border-color: var(--neon);
+  box-shadow: var(--glow);
+  transform: translateY(-2px);
+}
+
+/* Status States */
+.glass-card.status-active,
+.bento-card.status-active {
+  border-color: var(--neon) !important;
+}
+
+.glass-card.status-critical,
+.bento-card.status-critical {
+  border-color: var(--critical) !important;
+  background: rgba(255, 0, 60, 0.15);
+}
+
+.glass-card.status-critical::before,
+.bento-card.status-critical::before {
+  background: linear-gradient(90deg, transparent, var(--critical), transparent);
+}
+
+/* Base Button shared standard */
+.btn-neon,
+.btn-outline,
+.btn-critical,
+.btn-danger,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+  text-decoration: none;
+  line-height: normal;
+}
+
+/* Neon Button */
+.btn-neon {
+  background: transparent;
+  border: 2px solid var(--neon);
+  color: var(--neon);
+  padding: 0.75rem 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.3s var(--transition);
+  border-radius: 4px;
+}
+
+.btn-neon:hover {
+  background: var(--neon);
+  color: var(--void);
+  box-shadow: var(--glow);
+}
+
+.btn-neon:active {
+  transform: scale(0.98);
+}
+
+/* Outline Button */
+.btn-outline {
+  background: transparent;
+  border: 1px solid rgba(57, 255, 20, 0.4);
+  color: rgba(57, 255, 20, 0.8);
+  padding: 0.6rem 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.3s var(--transition);
+  border-radius: 4px;
+}
+
+.btn-outline:hover {
+  border-color: var(--neon);
+  color: var(--neon);
+  background: rgba(57, 255, 20, 0.05);
+}
+
+/* Critical Button */
+.btn-critical,
+.btn-danger {
+  background: transparent;
+  border: 2px solid var(--critical);
+  color: var(--critical);
+  padding: 0.75rem 1.5rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s var(--transition);
+  border-radius: 4px;
+}
+
+.btn-critical:hover,
+.btn-danger:hover {
+  background: var(--critical);
+  color: white;
+  box-shadow: 0 0 20px var(--critical);
+}
+
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+/* Ghost Button */
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(57, 255, 20, 0.2);
+  color: rgba(57, 255, 20, 0.6);
+  padding: 0.75rem 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s var(--transition);
+  border-radius: 4px;
+}
+
+.btn-ghost:hover {
+  border-color: var(--neon);
+  color: var(--neon);
+  background: rgba(57, 255, 20, 0.05);
+}
+
+/* Input Fields */
+.input-ghost,
+.glass-input {
+  background: var(--ghost);
+  border: 1px solid rgba(57, 255, 20, 0.3);
+  color: var(--neon);
+  padding: 0.75rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  border-radius: 4px;
+  width: 100%;
+  transition: all 0.3s var(--transition);
+}
+
+.input-ghost:focus,
+.glass-input:focus {
+  outline: none;
+  border-color: var(--neon);
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.2);
+}
+
+.input-ghost::placeholder,
+.glass-input::placeholder {
+  color: rgba(57, 255, 20, 0.4);
+}
+
+/* Bento Grid */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+/* Utility Classes */
+.text-mono {
+  font-family: var(--font-mono);
+}
+
+.text-neon {
+  color: var(--neon);
+}
+
+.text-yellow {
+  color: #ffcc00;
+}
+
+.text-critical {
+  color: var(--critical);
+}
+
+.glow {
+  text-shadow: var(--glow);
+}
+
+/* Typography Utilities */
+.font-light {
+  font-weight: 300;
+}
+
+.font-regular {
+  font-weight: 400;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.font-extrabold {
+  font-weight: 800;
+}
+
+/* Text Sizes */
+.text-xs {
+  font-size: 0.75rem;
+}
+
+.text-sm {
+  font-size: 0.875rem;
+}
+
+.text-base {
+  font-size: 1rem;
+}
+
+.text-lg {
+  font-size: 1.125rem;
+}
+
+.text-xl {
+  font-size: 1.25rem;
+}
+
+.text-2xl {
+  font-size: 1.5rem;
+}
+
+.text-3xl {
+  font-size: 1.875rem;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--void);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--neon);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(57, 255, 20, 0.8);
+}
+
+/* Mobile Responsive - Tablet */
+@media (max-width: 900px) {
+  .bento-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Mobile Responsive - Small screens */
+@media (max-width: 480px) {
+  /* Glass card mobile */
+  .glass-card {
+    padding: 1rem;
+    border-radius: 8px;
+  }
+
+  /* Buttons mobile tap targets */
+  .btn-neon,
+  .btn-outline,
+  .btn-critical,
+  .btn-danger,
+  .btn-ghost {
+    min-height: 44px;
+    font-size: 0.7rem;
+    padding: 0.65rem 1rem;
+  }
+
+  /* Input fields */
+  .glass-input,
+  .input-ghost {
+    font-size: 0.8rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  /* Typography scale down */
+  .text-3xl {
+    font-size: 1.4rem;
+  }
+  .text-2xl {
+    font-size: 1.2rem;
+  }
+  .text-xl {
+    font-size: 1rem;
+  }
+}
